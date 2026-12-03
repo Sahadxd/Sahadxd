@@ -1,0 +1,9 @@
+EDITORIAL NOIR — Sahadxd
+
+1. Extract this ZIP. Upload the CONTENTS of Editorial-Noir to the root of your existing public Sahadxd/Sahadxd repository on main, including the .github directory. Replace README.md, scripts/generate_stats.py and .github/workflows/noir.yml. Do not create a second workflow under a different filename.
+2. If uploading via browser, verify .github/workflows/noir.yml was actually uploaded. If not, edit that file directly in GitHub and paste the supplied YAML.
+3. Open Actions > Update Editorial Noir profile > Run workflow (main). The workflow needs contents: write permission. Check the result; a successful run replaces the placeholders. Scheduled updates run every six hours at minute 17 UTC, subject to GitHub scheduling delays.
+4. Refresh your profile. SVG rendering/animation may depend on the client and caching.
+5. Optional cleanup: delete old assets/chapter-01.png through chapter-05.png, assets/about.png, assets/arsenal.png, assets/footer.png, assets/portfolio.jpg and assets/live/activity.svg if present. None are referenced by the new README. Do not delete the new SVGs, portfolio.webp, or workflows.
+
+Statistics use GitHub's API and only public non-fork repository language bytes. Contribution totals and streaks cover the past year; streak day boundary is UTC. The local graphics contain no fabricated data. Snake is generated separately by Platane/snk. Some skill symbols are typographic lettermarks where a local brand logo was unavailable. The supplied cover is unchanged, including its existing Enginner typo.
