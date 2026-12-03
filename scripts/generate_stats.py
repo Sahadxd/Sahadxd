@@ -53,18 +53,170 @@ def render(calendar=None,repos=None,langs=None):
         parts.extend([rect(315,y-16,17,17,color,r=3),txt(346,y,name,21),txt(1030,y,f'{pct*100:.1f}%',21,anchor='end',bold=True)])
     parts.append(txt(cx,cy+7,'CODE',23,anchor='middle',bold=True))
     if not top: parts.append(txt(315,390,'No public language data' if calendar else 'Awaiting first workflow run',23))
-    parts.append(txt(8,552,'Contributions and streaks: past year • Languages: public non-fork repos, by bytes',16,GRAY))
+    parts.append(txt(8,552,'Contributions and streaks: past year • Languages: owned and contributed public repos, by bytes',16,GRAY))
     parts.append(txt(1045,580,'Updated '+dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if calendar else 'Run the workflow to populate live data',16,GRAY,'end'))
     save('chronicles.svg',590,parts)
+
 def main():
-    if not TOKEN: raise RuntimeError('GH_TOKEN is required')
-    data=gql('query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}} repositories(privacy:PUBLIC,ownerAffiliations:[OWNER]){totalCount}}}',{'login':USER})
-    calendar=data['contributionsCollection']['contributionCalendar']; repos=data['repositories']['totalCount']; langs=collections.Counter(); cursor=None
+    if not TOKEN:
+        raise RuntimeError('GH_TOKEN is required')
+
+    # Retrieve contributions and public repository count
+    data = gql(
+        '''
+        query($login: String!) {
+            user(login: $login) {
+                contributionsCollection {
+                    contributionCalendar {
+                        totalContributions
+                        weeks {
+                            contributionDays {
+                                date
+                                contributionCount
+                            }
+                        }
+                    }
+                }
+                repositories(
+                    privacy: PUBLIC,
+                    ownerAffiliations: [OWNER]
+                ) {
+                    totalCount
+                }
+            }
+        }
+        ''',
+        {'login': USER}
+    )
+
+    calendar = data['contributionsCollection']['contributionCalendar']
+    repos = data['repositories']['totalCount']
+
+    langs = collections.Counter()
+    seen = set()
+
+    # Process repository languages without duplicates
+    def process_repository(repo):
+
+        if repo['nameWithOwner'].lower() == f'{USER}/{USER}'.lower():
+            return
+
+        if repo['isPrivate'] or repo['isFork']:
+            return
+
+        if repo['id'] in seen:
+            return
+
+        seen.add(repo['id'])
+
+        for edge in repo['languages']['edges']:
+            language = edge['node']['name']
+            langs[language] += edge['size']
+
+        print('Included:', repo['nameWithOwner'])
+
+    # Retrieve owned public repositories
+    cursor = None
+
     while True:
-        connection=gql('query($login:String!,$cursor:String){user(login:$login){repositories(first:50,after:$cursor,privacy:PUBLIC,ownerAffiliations:[OWNER],isFork:false){pageInfo{hasNextPage endCursor} nodes{languages(first:100){edges{size node{name}}}}}}}',{'login':USER,'cursor':cursor})['repositories']
+        connection = gql(
+            '''
+            query($login: String!, $cursor: String) {
+                user(login: $login) {
+                    repositories(
+                        first: 50,
+                        after: $cursor,
+                        privacy: PUBLIC,
+                        ownerAffiliations: [OWNER],
+                        isFork: false
+                    ) {
+                        pageInfo {
+                            hasNextPage
+                            endCursor
+                        }
+                        nodes {
+                            id
+                            nameWithOwner
+                            isPrivate
+                            isFork
+                            languages(first: 100) {
+                                edges {
+                                    size
+                                    node {
+                                        name
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ''',
+            {'login': USER, 'cursor': cursor}
+        )['repositories']
+
         for repo in connection['nodes']:
-            for edge in repo['languages']['edges']:langs[edge['node']['name']]+=edge['size']
-        if not connection['pageInfo']['hasNextPage']:break
-        cursor=connection['pageInfo']['endCursor']
-    render(calendar,repos,langs)
-if __name__=='__main__':main()
+            process_repository(repo)
+
+        if not connection['pageInfo']['hasNextPage']:
+            break
+
+        cursor = connection['pageInfo']['endCursor']
+
+    # Retrieve repositories contributed to
+    cursor = None
+
+    while True:
+        connection = gql(
+            '''
+            query($login: String!, $cursor: String) {
+                user(login: $login) {
+                    repositoriesContributedTo(
+                        first: 50,
+                        after: $cursor,
+                        contributionTypes: [COMMIT, PULL_REQUEST],
+                        includeUserRepositories: true
+                    ) {
+                        pageInfo {
+                            hasNextPage
+                            endCursor
+                        }
+                        nodes {
+                            id
+                            nameWithOwner
+                            isPrivate
+                            isFork
+                            languages(first: 100) {
+                                edges {
+                                    size
+                                    node {
+                                        name
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ''',
+            {'login': USER, 'cursor': cursor}
+        )['repositoriesContributedTo']
+
+        for repo in connection['nodes']:
+            process_repository(repo)
+
+        if not connection['pageInfo']['hasNextPage']:
+            break
+
+        cursor = connection['pageInfo']['endCursor']
+
+    # Display results in workflow logs
+    print('Repositories included:', len(seen))
+    print('Language distribution:', dict(langs))
+
+    # Generate Editorial Noir statistics
+    render(calendar, repos, langs)
+
+
+if __name__ == '__main__':
+    main()
