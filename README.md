@@ -107,12 +107,12 @@ I'm an **AI and Data Science Engineering student** with a strong interest in **A
 
 <div align="center">
 
-<img height="170" src="https://github-readme-stats.vercel.app/api?username=Sahadxd&show_icons=true&hide_border=true&bg_color=FFFFFF&title_color=B80000&icon_color=B80000&text_color=0A0A0A" alt="GitHub stats"/>
-<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Sahadxd&layout=compact&hide_border=true&bg_color=FFFFFF&title_color=B80000&text_color=0A0A0A" alt="Top languages"/>
+<img height="200" src="https://raw.githubusercontent.com/Sahadxd/Sahadxd/output/stats.svg" alt="GitHub stats"/>
+<img height="200" src="https://raw.githubusercontent.com/Sahadxd/Sahadxd/output/langs.svg" alt="Top languages"/>
 
 <br/>
 
-<img src="https://github-readme-streak-stats.herokuapp.com/?user=Sahadxd&hide_border=true&background=FFFFFF&ring=B80000&fire=B80000&currStreakLabel=0A0A0A&sideLabels=0A0A0A&currStreakNum=0A0A0A&sideNums=0A0A0A&dates=555555" alt="GitHub streak"/>
+<img src="https://raw.githubusercontent.com/Sahadxd/Sahadxd/output/streak.svg" alt="Contribution streak"/>
 
 </div>
 
